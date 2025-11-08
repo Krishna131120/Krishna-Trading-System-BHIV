@@ -1,0 +1,256 @@
+================================================================================
+CURL COMMAND EXAMPLES - Stock Prediction API
+================================================================================
+
+All these commands do THE SAME THING as Postman!
+Just copy-paste into your terminal (PowerShell or CMD)
+
+================================================================================
+SETUP: Start the API Server
+================================================================================
+
+Terminal 1 (Start Server):
+   python api/server.py
+
+Wait for:
+   * Running on http://127.0.0.1:5000
+   Tracking symbols: ...
+
+================================================================================
+1. HEALTH CHECK (No Auth Required)
+================================================================================
+
+curl http://127.0.0.1:5000/tools/health
+
+Expected Response:
+{
+  "status": "healthy",
+  "models": {"loaded": 3},
+  "system": {"cpu_percent": 25.5, "memory_percent": 60.2}
+}
+
+================================================================================
+2. GET AUTH TOKEN
+================================================================================
+
+curl -X POST http://127.0.0.1:5000/auth/token -H "Content-Type: application/json" -d "{\"username\": \"trader\", \"password\": \"secret\"}"
+
+Expected Response:
+{
+  "token": "eyJ0eXAiOiJKV1QiLCJhbGc...",
+  "expires_in": 86400,
+  "username": "trader"
+}
+
+SAVE THE TOKEN (copy from response):
+PowerShell:
+   $TOKEN = "eyJ0eXAiOiJKV1QiLCJhbGc..."
+
+CMD:
+   set TOKEN=eyJ0eXAiOiJKV1QiLCJhbGc...
+
+================================================================================
+3. PREDICT WITH DIFFERENT HORIZONS
+================================================================================
+
+A. INTRADAY (1 day ahead - Day trading):
+-----------------------------------------
+PowerShell:
+Invoke-RestMethod -Uri "http://127.0.0.1:5000/tools/predict" -Method Post -Headers @{"Authorization"="Bearer $TOKEN"} -ContentType "application/json" -Body '{"symbols": ["AAPL"], "horizon": "intraday"}'
+
+Response:
+{
+  "predictions": [{
+    "symbol": "AAPL",
+    "current_price": 270.86,
+    "predicted_price": 271.50,  ← 1 day ahead
+    "horizon": "intraday",
+    "horizon_details": {
+      "type": "intraday",
+      "target_days": 1,
+      "description": "Same day / Next day"
+    },
+    "action": "LONG"
+  }]
+}
+
+
+B. SHORT-TERM (5 days ahead - Swing trading):
+----------------------------------------------
+PowerShell:
+Invoke-RestMethod -Uri "http://127.0.0.1:5000/tools/predict" -Method Post -Headers @{"Authorization"="Bearer $TOKEN"} -ContentType "application/json" -Body '{"symbols": ["AAPL"], "horizon": "short"}'
+
+Response:
+{
+  "predictions": [{
+    "symbol": "AAPL",
+    "current_price": 270.86,
+    "predicted_price": 275.40,  ← 5 days ahead
+    "horizon": "short",
+    "horizon_details": {
+      "type": "short",
+      "target_days": 5,
+      "description": "3-5 days (Swing trading)"
+    },
+    "action": "LONG"
+  }]
+}
+
+
+C. LONG-TERM (30 days ahead - Position trading):
+-------------------------------------------------
+PowerShell:
+Invoke-RestMethod -Uri "http://127.0.0.1:5000/tools/predict" -Method Post -Headers @{"Authorization"="Bearer $TOKEN"} -ContentType "application/json" -Body '{"symbols": ["AAPL"], "horizon": "long"}'
+
+Response:
+{
+  "predictions": [{
+    "symbol": "AAPL",
+    "current_price": 270.86,
+    "predicted_price": 285.20,  ← 30 days ahead
+    "horizon": "long",
+    "horizon_details": {
+      "type": "long",
+      "target_days": 30,
+      "description": "1 month (Position trading)"
+    },
+    "action": "LONG"
+  }]
+}
+
+
+What happens:
+- If AAPL trained for that horizon: Response in 2 seconds ✅
+- If NOT trained: Auto-trains ALL 3 horizons (5-6 min) ✅
+- Next time ANY horizon is instant! ✅
+
+================================================================================
+4. PREDICT MULTIPLE SYMBOLS (Parallel Auto-training!)
+================================================================================
+
+PowerShell:
+curl -X POST http://127.0.0.1:5000/tools/predict -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{\"symbols\": [\"GOOGL\", \"AMZN\", \"META\"], \"horizon\": \"intraday\"}'
+
+What happens:
+- Server checks each symbol
+- If any not trained: Trains them IN PARALLEL (3 at once!)
+- Returns predictions for all
+
+Time if all untrained:
+- Sequential: 6-9 minutes (3 × 2-3 min)
+- Parallel: 3-4 minutes (all at once!) ✅
+
+================================================================================
+5. PREDICT NEW INDIAN STOCK (Auto-trains!)
+================================================================================
+
+curl -X POST http://127.0.0.1:5000/tools/predict -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"symbols\": [\"RELIANCE.NS\"]}"
+
+Server automatically:
+1. Detects RELIANCE.NS not trained
+2. Fetches 2 years Indian market data
+3. Trains all 3 models
+4. Returns prediction
+
+Terminal shows full training process!
+
+================================================================================
+6. DEEP ANALYSIS
+================================================================================
+
+curl -X POST http://127.0.0.1:5000/tools/analyze -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"symbol\": \"AAPL\"}"
+
+Response includes:
+- Standard prediction
+- Recent 30-day price history
+- Annualized volatility
+- Top 10 feature importance
+- Data freshness
+
+================================================================================
+7. SCAN ALL (Find Best Opportunities)
+================================================================================
+
+curl -X POST http://127.0.0.1:5000/tools/scan_all -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"min_confidence\": 0.6}"
+
+Response:
+{
+  "total_scanned": 5,
+  "total_qualified": 3,
+  "top_long": [
+    {"symbol": "AAPL", "action": "LONG", "score": 0.78},
+    {"symbol": "MSFT", "action": "LONG", "score": 0.65}
+  ],
+  "top_short": []
+}
+
+================================================================================
+8. PRETTY JSON OUTPUT (Pipe to Python)
+================================================================================
+
+curl http://127.0.0.1:5000/tools/health | python -m json.tool
+
+This formats the JSON response nicely!
+
+================================================================================
+TESTING NEW SYMBOLS (Complete Example):
+================================================================================
+
+# 1. Start server
+python api/server.py
+
+# 2. Get token (in new terminal)
+curl -X POST http://127.0.0.1:5000/auth/token -H "Content-Type: application/json" -d "{\"username\": \"trader\", \"password\": \"secret\"}"
+
+# 3. Copy token and save
+$TOKEN = "eyJ0eXAi..."
+
+# 4. Request NEW symbol (e.g., GOOGL - never trained)
+curl -X POST http://127.0.0.1:5000/tools/predict -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"symbols\": [\"GOOGL\"]}"
+
+# Server terminal will show:
+# ================================================================================
+# AUTO-TRAINING: GOOGL
+# ================================================================================
+# [1/5] Fetching 2 years of historical data...
+# [2/5] Calculating 79 technical indicators...
+# [3/5] Training LightGBM model...
+# [4/5] Training XGBoost model...
+# [5/5] Training DQN agent...
+# ✅ AUTO-TRAINING COMPLETE: GOOGL (147 seconds)
+# ================================================================================
+
+# 5. Request SAME symbol again (now it's fast!)
+curl -X POST http://127.0.0.1:5000/tools/predict -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"symbols\": [\"GOOGL\"]}"
+
+# Response in 2 seconds! (model cached)
+
+================================================================================
+ADVANTAGES OF CURL:
+================================================================================
+
+✅ No GUI needed (just terminal)
+✅ Easy to script/automate
+✅ Copy-paste friendly
+✅ Same output as Postman
+✅ Can be used in Shell scripts
+✅ Works on any OS (Windows, Mac, Linux)
+
+================================================================================
+TROUBLESHOOTING:
+================================================================================
+
+ERROR: "Could not resolve host"
+FIX: Check server is running (python api/server.py)
+
+ERROR: "Connection refused"
+FIX: Check port (should be 5000, not 8000)
+
+ERROR: "Unauthorized"
+FIX: Get new token (tokens expire after 24 hours)
+
+ERROR: "Auto-training failed"
+FIX: Check symbol is valid (Yahoo Finance supports it)
+
+================================================================================
+

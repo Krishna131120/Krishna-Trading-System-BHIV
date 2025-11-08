@@ -1,0 +1,233 @@
+================================================================================
+POSTMAN SETUP GUIDE - Stock Prediction API
+================================================================================
+
+🚨 FIXING "ECONNREFUSED 127.0.0.1:8000" ERROR:
+
+The error means: You're connecting to WRONG PORT!
+→ Postman trying: port 8000 ❌
+→ Server running: port 5000 ✅
+
+================================================================================
+QUICK FIX - POSTMAN PORT (3 STEPS):
+================================================================================
+
+STEP 1: Find Variables in Postman
+----------------------------------
+1. In Postman left sidebar
+2. Click collection name "Stock Prediction MCP API"
+3. Click "Variables" tab (top of main panel)
+4. You'll see a table with variables
+
+
+STEP 2: Update base_url Variable
+---------------------------------
+Find the row with "base_url"
+
+Current Value column might show:
+   http://127.0.0.1:8000  ← WRONG!
+
+Change it to:
+   http://127.0.0.1:5000  ← CORRECT!
+
+Click "Save" button (top right)
+
+
+STEP 3: Test Health Check
+--------------------------
+1. Click "5. Health & Monitoring" → "Health Check"
+2. Click "Send" button
+3. You should get:
+   {
+     "status": "healthy",
+     "models": {"loaded": 5},
+     ...
+   }
+
+✅ If you see this, Postman is connected!
+❌ If still error, check server is running
+
+================================================================================
+FULL SETUP (First Time):
+================================================================================
+
+1. GENERATE SECURE JWT SECRET
+   ---------------------------
+   Run:
+      python generate_jwt_secret.py
+
+   This creates a .env file with a secure secret key.
+
+
+2. START API SERVER
+   ----------------
+   Run:
+      python api/server.py
+
+   Wait for:
+      * Running on http://127.0.0.1:5000
+      [17:03:35] Iteration #1: 1/1 successful
+
+
+3. IMPORT POSTMAN COLLECTION
+   --------------------------
+   a) Open Postman
+   b) Click "Import"
+   c) Drag & Drop: Stock_Prediction_API.postman_collection.json
+   d) Click "Import"
+
+
+4. VERIFY BASE URL
+   ---------------
+   a) Click collection "Stock Prediction MCP API"
+   b) Go to "Variables" tab
+   c) Verify "base_url" = http://127.0.0.1:5000
+   d) If different, change it and click "Save"
+
+
+5. GET AUTH TOKEN
+   --------------
+   a) Click "1. Authentication" → "Get Auth Token"
+   b) Click "Send"
+   c) You'll get:
+      {
+        "token": "eyJ0eXAiOiJKV1QiLCJhbGc...",
+        "expires_in": 86400,
+        "username": "trader"
+      }
+   d) Token is AUTO-SAVED to collection variables ✅
+
+
+6. TEST PREDICTION
+   ---------------
+   a) Click "2. Predictions" → "Predict Single Symbol"
+   b) Click "Send"
+   c) You'll get:
+      {
+        "predictions": [
+          {
+            "symbol": "TECHM.NS",
+            "current_price": 1413.60,
+            "predicted_price": 1412.34,
+            "action": "HOLD",
+            "confidence": 0.5386,
+            ...
+          }
+        ]
+      }
+
+================================================================================
+COMMON ISSUES & SOLUTIONS:
+================================================================================
+
+ISSUE 1: "ECONNREFUSED 127.0.0.1:8000"
+---------------------------------------
+CAUSE: Wrong port number
+FIX: Change Postman base_url to http://127.0.0.1:5000
+
+
+ISSUE 2: "Unauthorized" or 401 Error
+-------------------------------------
+CAUSE: No token or expired token
+FIX: Run "Get Auth Token" request first
+
+
+ISSUE 3: "Models not found"
+----------------------------
+CAUSE: No trained models
+FIX: Run: python run_interactive.py
+     Choose option 1: Train models
+     Enter symbols: TECHM.NS
+
+
+ISSUE 4: Server not responding
+-------------------------------
+CAUSE: Server not running
+FIX: python api/server.py
+     Wait for "Running on http://127.0.0.1:5000"
+
+
+ISSUE 5: "ModuleNotFoundError: No module named 'dotenv'"
+---------------------------------------------------------
+CAUSE: python-dotenv not installed
+FIX: pip install python-dotenv
+
+================================================================================
+HOW SERVER KNOWS WHICH SYMBOLS TO TRACK (NEW SYSTEM!):
+================================================================================
+
+✅ NEW: Server uses TRAINING MANIFEST (not all models!)
+
+How it works:
+1. You train: python run_interactive.py → Option 1 → AAPL MSFT TSLA
+2. System saves manifest: logs/trained_symbols.json
+   {
+     "symbols": ["AAPL", "MSFT", "TSLA"],
+     "trained_at": "2025-11-06T22:30:00"
+   }
+3. Start server: python api/server.py
+4. Server reads manifest and tracks ONLY: AAPL, MSFT, TSLA ✅
+
+Why this is better:
+- Server shows ONLY recently trained symbols
+- Old models in folder are ignored
+- When you clear logs, manifest is deleted
+- Next training creates new manifest with new symbols
+
+Clearing old symbols:
+   python clear_all.py  ← Clears everything (models, logs, cache)
+   
+Then train fresh:
+   python run_interactive.py → Option 1 → NEW_SYMBOLS
+
+================================================================================
+PORT CONFIGURATION:
+================================================================================
+
+Default Port: 5000
+
+To change port:
+1. Edit .env file:
+   API_PORT=8000  (or your preferred port)
+
+2. Restart server:
+   python api/server.py
+
+3. Update Postman base_url:
+   http://127.0.0.1:8000  (match your port)
+
+================================================================================
+TESTING WORKFLOW:
+================================================================================
+
+1. Health Check (no auth)
+   GET /tools/health → Status: healthy ✅
+
+2. Get Token
+   POST /auth/token → Token auto-saved ✅
+
+3. Single Prediction
+   POST /tools/predict → TECHM.NS prediction ✅
+
+4. Deep Analysis
+   POST /tools/analyze → Full analysis ✅
+
+5. Batch Scan
+   POST /tools/scan_all → Ranked shortlist ✅
+
+================================================================================
+NEED HELP?
+================================================================================
+
+Check logs:
+   - logs/api_server.log - Server errors
+   - logs/mcp_requests.jsonl - All API requests
+   - logs/continuous_predictions_*.jsonl - Background predictions
+
+Check server status:
+   Terminal should show:
+   [17:03:35] Iteration #1: 1/1 successful
+   TECHM.NS: HOLD @ $1413.60 → $1412.34 (conf: 53.86%)
+
+================================================================================
+

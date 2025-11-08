@@ -1,0 +1,486 @@
+================================================================================
+COMPLETE STOCK PREDICTION SYSTEM - FINAL VERSION
+================================================================================
+
+🎉 WHAT YOU HAVE NOW:
+
+1. ✅ Auto-Training on First Request
+2. ✅ Model Expiration (30 days)
+3. ✅ GPU Support (CUDA / Apple Silicon / CPU)
+4. ✅ Parallel Training (3 symbols at once)
+5. ✅ Full Verbose Output
+6. ✅ Terminal + curl + Postman support
+7. ✅ Continuous price updates
+8. ✅ 3 Model Ensemble (LightGBM + XGBoost + DQN)
+
+================================================================================
+HOW IT WORKS (SIMPLE EXPLANATION):
+================================================================================
+
+QUESTION: "If I have a trained model, does it use current prices?"
+
+ANSWER: YES! ✅
+
+Training (Once):
+   - Uses 2 years historical data (2023-2025)
+   - Model LEARNS patterns: "When RSI=65, price usually goes up"
+   - Saves patterns to disk
+
+Prediction (Every Time):
+   - Fetches TODAY'S prices from Yahoo Finance ← FRESH!
+   - Calculates indicators on TODAY'S data ← CURRENT!
+   - Applies learned patterns to CURRENT indicators
+   - Returns prediction based on CURRENT PRICE ✅
+
+Example:
+   Trained on Nov 1: AAPL was $178
+   Predict on Nov 6: AAPL is $270 (current!) ← Uses $270!
+   Model predicts: $270 → $270.46 ← Based on TODAY!
+
+================================================================================
+3 WAYS TO USE THE SYSTEM:
+================================================================================
+
+METHOD 1: Terminal Only (Simplest!)
+------------------------------------
+python run_interactive.py
+
+Choose:
+   1. Train models → Enter symbols
+   2. Get predictions → Uses trained models
+   3. Continuous predictions → Updates every 5 min
+   4. Both → Train + Predict
+
+Advantages:
+   ✅ Interactive
+   ✅ No API setup
+   ✅ Perfect for personal use
+
+
+METHOD 2: API with curl (Automation)
+-------------------------------------
+# Terminal 1:
+python api/server.py
+
+# Terminal 2:
+curl -X POST http://127.0.0.1:5000/auth/token -H "Content-Type: application/json" -d "{\"username\": \"trader\", \"password\": \"secret\"}"
+
+# Save token:
+$TOKEN = "eyJ0eXAi..."
+
+# Predict (auto-trains if needed!):
+curl -X POST http://127.0.0.1:5000/tools/predict -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"symbols\": [\"GOOGL\"]}"
+
+Advantages:
+   ✅ Scriptable
+   ✅ Auto-trains on demand
+   ✅ No manual training needed
+
+
+METHOD 3: API with Postman (GUI)
+---------------------------------
+1. Start server: python api/server.py
+2. Import Stock_Prediction_API.postman_collection.json
+3. Variables tab → base_url = http://127.0.0.1:5000
+4. Run "Get Auth Token"
+5. Run "Predict Single Symbol"
+
+Advantages:
+   ✅ Visual interface
+   ✅ Easy debugging
+   ✅ Pre-configured requests
+
+================================================================================
+AUTO-TRAINING FEATURE (NEW!)
+================================================================================
+
+What happens when you request an UNTRAINED symbol:
+
+Example:
+   curl -X POST .../tools/predict -d '{"symbols": ["GOOGL"]}'
+   (GOOGL never trained before)
+
+Server automatically:
+   ↓
+   [AUTO-TRAINING: GOOGL]
+   ================================================================================
+   [1/5] Fetching 2 years of historical data for GOOGL...
+     ✓ Downloaded 504 days of data
+     ✓ Date range: 2023-11-06 to 2025-11-06
+   
+   [2/5] Calculating 79 technical indicators...
+     ✓ Calculated 86 features on 504 rows
+   
+   [3/5] Training LightGBM model...
+     [LightGBM] [10]: valid_0's rmse:0.0156
+     [LightGBM] [20]: valid_0's rmse:0.0142
+     ...
+     ✓ LightGBM trained (RMSE: 0.0134)
+   
+   [4/5] Training XGBoost model...
+     [0] train-rmse:0.0198  valid-rmse:0.0187
+     [10] train-rmse:0.0145 valid-rmse:0.0156
+     ...
+     ✓ XGBoost trained (RMSE: 0.0141)
+   
+   [5/5] Training DQN agent...
+     → Training on GPU (CUDA)
+     Episode 1/1000: reward=0.15, loss=0.032
+     Episode 50/1000: reward=0.28, loss=0.021
+     Episode 100/1000: reward=0.42, loss=0.018
+     ...
+     ✓ DQN trained!
+       - Cumulative Reward: 0.6543
+       - Sharpe Ratio: 1.2345
+       - Win Rate: 68.5%
+   
+   ✅ AUTO-TRAINING COMPLETE: GOOGL
+      Duration: 147.2 seconds (2.5 minutes)
+      Models saved: LightGBM, XGBoost, DQN
+   ================================================================================
+   ↓
+   Response to curl/Postman:
+   {
+     "symbol": "GOOGL",
+     "current_price": 142.50,
+     "predicted_price": 143.80,
+     "action": "LONG",
+     "confidence": 0.78,
+     "auto_trained": true,  ← Flag!
+     "training_duration_seconds": 147.2,
+     "model_trained_at": "2025-11-06T22:45:00"
+   }
+
+Next Request (Same Symbol):
+   curl .../predict -d '{"symbols": ["GOOGL"]}'
+   
+   Server:
+   - Model already trained ✅
+   - Just fetch latest prices (1 sec)
+   - Generate prediction (1 sec)
+   - Response in 2 seconds! (Fast!)
+
+================================================================================
+MODEL EXPIRATION (AUTO-CLEANUP):
+================================================================================
+
+Configuration: models/config_api.py
+   MODEL_EXPIRATION_DAYS = 30
+
+What happens:
+   Day 1: Train AAPL → Model saved
+   Day 15: Request AAPL → Uses cached model (fast!)
+   Day 31: Request AAPL → Model expired!
+   
+   Server automatically:
+   1. Deletes old AAPL models
+   2. Auto-trains with FRESH 2-year data
+   3. Returns prediction
+
+Why this is good:
+   ✅ Models stay fresh (retrained monthly)
+   ✅ Adapts to market changes
+   ✅ No manual cleanup needed
+
+Manual cleanup (delete models older than 30 days):
+   python clear_all.py --expired 30
+
+================================================================================
+GPU SUPPORT (ACCELERATED TRAINING):
+================================================================================
+
+DQN Training Speed:
+
+CPU only:   60-90 seconds per symbol
+GPU (CUDA): 20-30 seconds per symbol  ← 3x faster!
+
+Auto-Detection:
+   1. Checks for NVIDIA GPU (CUDA) ✅
+   2. Checks for Apple Silicon (M1/M2/M3) ✅
+   3. Falls back to CPU ✅
+
+Force CPU (if needed):
+   Edit config_api.py:
+   FORCE_CPU = True
+
+Check GPU status:
+   When server starts, look for:
+   "Using device: CUDA GPU (NVIDIA GeForce RTX 3080)"
+   or
+   "Using device: CPU"
+
+================================================================================
+PARALLEL TRAINING (FAST BATCH TRAINING):
+================================================================================
+
+Configuration:
+   PARALLEL_TRAINING = True
+   MAX_PARALLEL_WORKERS = 3
+
+Example: Train 3 symbols at once
+
+Sequential (Old):
+   GOOGL: 2.5 min
+   AMZN:  2.5 min
+   META:  2.5 min
+   Total: 7.5 minutes ❌
+
+Parallel (New):
+   GOOGL: 2.5 min |
+   AMZN:  2.5 min | All at same time!
+   META:  2.5 min |
+   Total: 3 minutes ✅ (2.5x faster!)
+
+Terminal Output:
+   [AUTO-TRAIN] Training 3 symbols in parallel...
+     Symbols: GOOGL, AMZN, META
+     Max workers: 3
+   
+   AUTO-TRAINING: GOOGL
+   AUTO-TRAINING: AMZN  (starts immediately!)
+   AUTO-TRAINING: META   (starts immediately!)
+   
+   [All 3 training progress shown simultaneously]
+
+================================================================================
+CURL EXAMPLES (Terminal API Access):
+================================================================================
+
+See CURL_EXAMPLES.txt for complete examples!
+
+Quick Test:
+   # 1. Get token
+   curl -X POST http://127.0.0.1:5000/auth/token -H "Content-Type: application/json" -d "{\"username\": \"trader\", \"password\": \"secret\"}"
+   
+   # 2. Predict (auto-trains if needed)
+   curl -X POST http://127.0.0.1:5000/tools/predict -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" -d "{\"symbols\": [\"AAPL\"]}"
+
+================================================================================
+POSTMAN FIX (Port Issue):
+================================================================================
+
+Error: ECONNREFUSED 127.0.0.1:8000
+
+Fix:
+   1. In Postman, click collection name
+   2. Go to "Variables" tab
+   3. Change base_url to: http://127.0.0.1:5000
+   4. Save
+   5. Test "Health Check" endpoint
+
+See POSTMAN_SETUP.txt for complete guide!
+
+================================================================================
+FILE STRUCTURE (FINAL):
+================================================================================
+
+Stock_Prediction/
+│
+├── run_interactive.py         ← Terminal interface (simple!)
+├── api/server.py               ← API server (curl/Postman)
+├── config_api.py               ← All settings
+├── clear_all.py                ← Clear everything
+├── test_api.py                 ← Test API endpoints
+│
+├── core/
+│   ├── mcp_adapter.py          ← Auto-training logic (NEW!)
+│   ├── data_ingest.py          ← Fetch from yfinance
+│   ├── features.py             ← 79 indicators
+│   ├── models/
+│   │   ├── baseline_lightgbm.py  ← Model 1
+│   │   ├── baseline_xgboost.py   ← Model 2
+│   │   └── dqn_agent.py          ← Model 3 (GPU!)
+│   └── utils.py
+│
+├── models/                     ← Trained models (auto-expires)
+├── logs/
+│   ├── trained_symbols.json    ← Manifest (NEW!)
+│   ├── continuous_predictions_*.jsonl
+│   └── mcp_requests.jsonl
+│
+├── Stock_Prediction_API.postman_collection.json
+├── CURL_EXAMPLES.txt           ← curl commands
+├── POSTMAN_SETUP.txt           ← Postman guide
+└── COMPLETE_SYSTEM.txt         ← This file!
+
+================================================================================
+COMMANDS SUMMARY:
+================================================================================
+
+Clear Everything:
+   python clear_all.py
+
+Clean Expired Models Only:
+   python clear_all.py --expired 30
+
+Train Models (Terminal):
+   python run_interactive.py → Option 1
+
+Start API Server:
+   python api/server.py
+
+Test API:
+   python test_api.py
+
+Use curl:
+   See CURL_EXAMPLES.txt
+
+Use Postman:
+   Import Stock_Prediction_API.postman_collection.json
+
+================================================================================
+WHAT'S NEW (Latest Changes):
+================================================================================
+
+✅ AUTO-TRAINING
+   - Request any symbol via API
+   - If not trained: Trains automatically (2-3 min)
+   - If trained: Fast prediction (2 sec)
+   - No manual training needed!
+
+✅ MODEL EXPIRATION
+   - Models auto-delete after 30 days
+   - Forces retraining with fresh data
+   - Keeps system adaptive to market changes
+
+✅ GPU ACCELERATION
+   - DQN trains on GPU (3x faster!)
+   - Auto-detects: NVIDIA CUDA, Apple Silicon MPS
+   - Falls back to CPU if no GPU
+
+✅ PARALLEL TRAINING
+   - Train multiple symbols simultaneously
+   - 2.5x faster for batch requests
+   - Configurable workers (default: 3)
+
+✅ TRAINING MANIFEST
+   - Tracks which symbols were recently trained
+   - Server uses only recent symbols
+   - Clear logs = clear manifest = fresh start
+
+✅ PREDICTIONS USE CURRENT PRICES
+   - ALWAYS fetches latest prices from Yahoo Finance
+   - Calculates indicators on TODAY'S data
+   - Model applies patterns to CURRENT market
+   - Never uses old prices!
+
+================================================================================
+3 PREDICTION HORIZONS (INDEPENDENT MODELS):
+================================================================================
+
+INTRADAY (1 day ahead):
+   Target: Next trading day
+   Use case: Day trading
+   Model: Trained on 1-day returns
+   Example: "Will AAPL go up tomorrow?"
+   
+SHORT-TERM (5 days ahead):
+   Target: Next 3-5 trading days
+   Use case: Swing trading
+   Model: Trained on 5-day returns
+   Example: "Will AAPL trend up this week?"
+   
+LONG-TERM (30 days ahead):
+   Target: Next month
+   Use case: Position trading
+   Model: Trained on 30-day returns
+   Example: "Will AAPL be higher in a month?"
+
+When you train ONE symbol:
+   - 7 models are created:
+     • LightGBM × 3 (intraday, short, long)
+     • XGBoost × 3 (intraday, short, long)
+     • DQN × 1 (shared across all)
+
+You can request ANY horizon:
+   PowerShell: ...predict -Body '{"symbols": ["AAPL"], "horizon": "short"}'
+   Response includes: horizon_details with target_days
+
+All predictions saved to logs with horizon information!
+
+================================================================================
+FAQ:
+================================================================================
+
+Q: Do I need to train before using API?
+A: NO! Just request any symbol, it auto-trains if needed.
+
+Q: Will predictions use current prices?
+A: YES! Always fetches latest prices before predicting.
+
+Q: How long does auto-training take?
+A: First time: 5-6 minutes (trains 7 models). After that: 2 seconds.
+
+Q: What's the difference between horizons?
+A: Intraday=1 day, Short=5 days, Long=30 days. Different models!
+
+Q: Can I use GPU?
+A: YES! Auto-detects NVIDIA or Apple Silicon GPU.
+
+Q: How do I train multiple symbols fast?
+A: Request them together, they train in parallel!
+
+Q: Do old models get deleted?
+A: YES! After 30 days (configurable).
+
+Q: Can I use curl instead of Postman?
+A: YES! Same output, see CURL_EXAMPLES.txt
+
+Q: Do I need to restart server after training?
+A: NO! Auto-training happens on-demand.
+
+Q: Can I mix horizons in one request?
+A: NO. One request = one horizon for all symbols.
+
+================================================================================
+QUICK START (Choose Your Method):
+================================================================================
+
+METHOD 1: Terminal Only
+-----------------------
+python run_interactive.py
+→ Option 4: Train then predict
+→ Enter symbols
+→ Done!
+
+
+METHOD 2: API with curl
+-----------------------
+# Start server
+python api/server.py
+
+# Get token
+curl -X POST http://127.0.0.1:5000/auth/token -H "Content-Type: application/json" -d "{\"username\": \"trader\", \"password\": \"secret\"}"
+
+# Predict (auto-trains!)
+curl -X POST http://127.0.0.1:5000/tools/predict -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" -d "{\"symbols\": [\"GOOGL\"]}"
+
+
+METHOD 3: API with Postman
+---------------------------
+1. python api/server.py
+2. Import collection to Postman
+3. Set base_url = http://127.0.0.1:5000
+4. Run requests
+
+================================================================================
+SYSTEM FEATURES:
+================================================================================
+
+✅ Data Source: Yahoo Finance (yfinance)
+✅ Markets: US stocks, Indian stocks (.NS/.BO), Global
+✅ Indicators: 79 technical indicators
+✅ Models: LightGBM, XGBoost, DQN (ensemble)
+✅ Training: Automatic or manual
+✅ GPU: Auto-detected (CUDA / MPS / CPU)
+✅ Parallel: Up to 3 symbols at once
+✅ Expiration: 30 days (configurable)
+✅ Auth: JWT tokens
+✅ Rate Limiting: 60/min, 1000/hour
+✅ Logging: All requests and predictions
+✅ Real-time: Continuous price updates
+
+================================================================================
+ENJOY YOUR STOCK PREDICTION SYSTEM! 🚀
+================================================================================
+

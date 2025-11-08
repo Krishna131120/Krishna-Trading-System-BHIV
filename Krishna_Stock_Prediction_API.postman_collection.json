@@ -1,0 +1,897 @@
+{
+	"info": {
+		"_postman_id": "stock-prediction-mcp-api",
+		"name": "Stock Prediction MCP API",
+		"description": "Complete API collection for Stock Prediction system with LightGBM, XGBoost, and DQN models.\n\n**IMPORTANT SETUP:**\n1. Start server: `python api/server.py` (MUST be running!)\n2. Check base_url: Collection → Variables tab → http://127.0.0.1:5000 ✅\n3. Run \"Get Auth Token\" → Token auto-saves to {{auth_token}} ✅\n4. All other requests automatically use the token! 🔐\n\n**NEW: Auto-Training!**\n→ Request any symbol (e.g., GOOGL)\n→ If not trained: Server auto-trains (5-6 min)\n→ Server shows full training progress\n→ Next request is instant (2 sec)!\n\n**3 Horizons Available:**\n→ intraday: 1 day ahead (day trading)\n→ short: 5 days ahead (swing trading)\n→ long: 30 days ahead (position trading)\n\n**All data saved:**\n→ Cache: data/cache/\n→ Features: data/features/\n→ Models: models/\n→ Logs: logs/",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Authentication",
+			"item": [
+				{
+					"name": "Get Auth Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Auto-save token to collection variable",
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set(\"auth_token\", jsonData.token);",
+									"    console.log(\"Token saved:\", jsonData.token.substring(0, 20) + \"...\");",
+									"    pm.environment.set(\"auth_token\", jsonData.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"trader\",\n    \"password\": \"secret\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/token",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"token"
+							]
+						},
+						"description": "Get JWT authentication token.\n\n**Note:** For demo purposes, any username/password works. In production, implement proper authentication.\n\nThe token will be automatically saved to collection variables for use in subsequent requests."
+					},
+					"response": [
+						{
+							"name": "Success",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"trader\",\n    \"password\": \"secret\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/auth/token",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"auth",
+										"token"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"token\": \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VybmFtZSI6InRyYWRlciIsImV4cCI6MTczMTAwMDAwMCwiaWF0IjoxNzMwOTEzNjAwfQ.example_signature\",\n    \"expires_in\": 86400,\n    \"username\": \"trader\"\n}"
+						}
+					]
+				}
+			],
+			"description": "Authentication endpoints for getting JWT tokens"
+		},
+		{
+			"name": "2. Predictions",
+			"item": [
+				{
+					"name": "Predict Single Symbol (Intraday)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbols\": [\"TECHM.NS\"],\n    \"horizon\": \"intraday\",\n    \"risk_profile\": \"moderate\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/predict",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"predict"
+							]
+						},
+						"description": "Get prediction for a single stock symbol.\n\n**Parameters:**\n- `symbols`: Array of stock tickers (required)\n- `horizon`: \"intraday\", \"short\", \"medium\", \"long\" (optional, default: \"intraday\")\n- `risk_profile`: \"conservative\", \"moderate\", \"aggressive\" (optional, default: \"moderate\")\n\n**Returns:**\n- Current price\n- Predicted price\n- Action (LONG/SHORT/HOLD)\n- Confidence score\n- Individual model predictions (LightGBM, XGBoost, DQN)\n- Ensemble details"
+					},
+					"response": [
+						{
+							"name": "Success - TECHM.NS",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"symbols\": [\"TECHM.NS\"],\n    \"horizon\": \"intraday\",\n    \"risk_profile\": \"moderate\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/tools/predict",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"tools",
+										"predict"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"predictions\": [\n        {\n            \"symbol\": \"TECHM.NS\",\n            \"timestamp\": \"2025-11-06T17:03:35.123456\",\n            \"current_price\": 1413.60,\n            \"predicted_price\": 1412.34,\n            \"predicted_return\": -0.09,\n            \"horizon\": \"intraday\",\n            \"action\": \"HOLD\",\n            \"score\": 0.2893,\n            \"confidence\": 0.5386,\n            \"risk_profile\": \"moderate\",\n            \"reason\": \"LGBM:-0.12% | XGB:-0.06% | DQN:HOLD | Price Models (Strong Agreement)\",\n            \"model_version\": \"ensemble-v2(lgbm+xgb+dqn)\",\n            \"ensemble_details\": {\n                \"decision_maker\": \"Price Models (Strong Agreement)\",\n                \"price_agreement\": true,\n                \"models_align\": true,\n                \"total_vote\": 0.1234\n            },\n            \"individual_predictions\": {\n                \"lightgbm\": {\n                    \"return\": -0.12,\n                    \"price\": 1411.91\n                },\n                \"xgboost\": {\n                    \"return\": -0.06,\n                    \"price\": 1412.75\n                },\n                \"dqn\": {\n                    \"action\": \"HOLD\",\n                    \"q_value\": -16.7524,\n                    \"confidence\": 0.5386\n                }\n            }\n        }\n    ],\n    \"metadata\": {\n        \"count\": 1,\n        \"horizon\": \"intraday\",\n        \"risk_profile\": \"moderate\",\n        \"timestamp\": \"2025-11-06T17:03:35.123456\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Predict Short-term (5 days)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbols\": [\"RPOWER.NS\"],\n    \"horizon\": \"short\",\n    \"risk_profile\": \"moderate\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/predict",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"predict"
+							]
+						},
+						"description": "Short-term prediction (5 days ahead) for swing trading"
+					},
+					"response": []
+				},
+				{
+					"name": "Predict Long-term (30 days)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbols\": [\"HDFCBANK.NS\"],\n    \"horizon\": \"long\",\n    \"risk_profile\": \"moderate\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/predict",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"predict"
+							]
+						},
+						"description": "Long-term prediction (30 days ahead) for position trading"
+					},
+					"response": []
+				},
+				{
+					"name": "Predict Multiple Symbols",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbols\": [\"AAPL\", \"MSFT\", \"TSLA\"],\n    \"horizon\": \"intraday\",\n    \"risk_profile\": \"moderate\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/predict",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"predict"
+							]
+						},
+						"description": "Get predictions for multiple stocks at once.\n\n**Max symbols:** 10 (configurable in config_api.py)"
+					},
+					"response": []
+				},
+				{
+					"name": "Predict - Conservative Risk",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbols\": [\"OIL.NS\"],\n    \"horizon\": \"intraday\",\n    \"risk_profile\": \"conservative\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/predict",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"predict"
+							]
+						},
+						"description": "Conservative risk profile:\n- Confidence reduced by 20%\n- If confidence < 50%, action becomes HOLD\n- More cautious predictions"
+					},
+					"response": []
+				},
+				{
+					"name": "Predict - Aggressive Risk",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbols\": [\"SYNGENE.NS\"],\n    \"horizon\": \"intraday\",\n    \"risk_profile\": \"aggressive\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/predict",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"predict"
+							]
+						},
+						"description": "Aggressive risk profile:\n- Confidence boosted by 10%\n- Lower threshold for LONG/SHORT actions\n- More decisive predictions"
+					},
+					"response": []
+				}
+			],
+			"description": "Generate predictions for stock symbols using ensemble of 3 models"
+		},
+		{
+			"name": "3. Batch Scanning",
+			"item": [
+				{
+					"name": "Scan All (Default Symbols)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"min_confidence\": 0.5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/scan_all",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"scan_all"
+							]
+						},
+						"description": "Scan all default symbols (configured in config_api.py) and return ranked shortlist.\n\n**Parameters:**\n- `min_confidence`: Minimum confidence threshold (0-1, default: 0.5)\n- `symbols`: Optional - custom symbol list (if not provided, uses defaults)\n\n**Returns:**\n- Total scanned & qualified counts\n- Top LONG candidates (ranked by score)\n- Top SHORT candidates (ranked by score)\n- All predictions"
+					},
+					"response": [
+						{
+							"name": "Success",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"min_confidence\": 0.5\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/tools/scan_all",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"tools",
+										"scan_all"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"timestamp\": \"2025-11-06T17:10:00.000000\",\n    \"total_scanned\": 5,\n    \"total_qualified\": 3,\n    \"min_confidence\": 0.5,\n    \"top_long\": [\n        {\n            \"symbol\": \"AAPL\",\n            \"action\": \"LONG\",\n            \"score\": 0.6823,\n            \"confidence\": 0.7845,\n            \"current_price\": 178.50,\n            \"predicted_price\": 180.25,\n            \"predicted_return\": 0.98\n        },\n        {\n            \"symbol\": \"MSFT\",\n            \"action\": \"LONG\",\n            \"score\": 0.5234,\n            \"confidence\": 0.6512,\n            \"current_price\": 380.20,\n            \"predicted_price\": 382.40,\n            \"predicted_return\": 0.58\n        }\n    ],\n    \"top_short\": [],\n    \"all_predictions\": [\n        \"...(full prediction objects)...\"\n    ]\n}"
+						}
+					]
+				},
+				{
+					"name": "Scan Custom Symbols",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbols\": [\"INFY.NS\", \"AAPL\", \"SUNPHARMA.NS\"],\n    \"min_confidence\": 0.6\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/scan_all",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"scan_all"
+							]
+						},
+						"description": "Scan specific Indian tech stocks with higher confidence threshold"
+					},
+					"response": []
+				}
+			],
+			"description": "Batch scan multiple stocks and get ranked shortlists"
+		},
+		{
+			"name": "4. Deep Analysis",
+			"item": [
+				{
+					"name": "Analyze Stock (Deep)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbol\": \"AXISBANK.NS\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/analyze",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"analyze"
+							]
+						},
+						"description": "Get comprehensive deep analysis of a stock.\n\n**Includes:**\n- Basic prediction (same as /tools/predict)\n- Recent 30-day price history\n- Annualized volatility\n- Top 10 feature importance (which indicators drive the prediction)\n- Data freshness metrics\n\n**Use case:** Before making a trade, get full context"
+					},
+					"response": [
+						{
+							"name": "Success - Full Analysis",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"symbol\": \"TECHM.NS\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/tools/analyze",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"tools",
+										"analyze"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"symbol\": \"TECHM.NS\",\n    \"timestamp\": \"2025-11-06T17:03:35.123456\",\n    \"current_price\": 1413.60,\n    \"predicted_price\": 1412.34,\n    \"action\": \"HOLD\",\n    \"confidence\": 0.5386,\n    \"...(all standard prediction fields)...\",\n    \"deep_analysis\": {\n        \"recent_prices\": [\n            1405.20,\n            1408.50,\n            1410.30,\n            1411.80,\n            1413.60\n        ],\n        \"annualized_volatility\": 0.2534,\n        \"feature_importance\": [\n            {\n                \"feature\": \"RSI_14\",\n                \"importance\": 0.1523\n            },\n            {\n                \"feature\": \"MACD\",\n                \"importance\": 0.1234\n            },\n            {\n                \"feature\": \"SMA_50\",\n                \"importance\": 0.0987\n            },\n            \"...(top 10 features)...\"\n        ],\n        \"data_points\": 247,\n        \"latest_date\": \"2025-11-06 00:00:00\"\n    }\n}"
+						}
+					]
+				}
+			],
+			"description": "Deep analysis of individual stocks with additional metrics"
+		},
+		{
+			"name": "5. Feedback System (HITL)",
+			"item": [
+				{
+					"name": "Submit Feedback - Correct",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbol\": \"GOOGL\",\n    \"predicted_action\": \"LONG\",\n    \"user_feedback\": \"correct\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/feedback",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"feedback"
+							]
+						},
+						"description": "Submit positive feedback when prediction was correct"
+					},
+					"response": []
+				},
+				{
+					"name": "Submit Feedback - Incorrect",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbol\": \"GOOGL\",\n    \"predicted_action\": \"SHORT\",\n    \"user_feedback\": \"incorrect\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/feedback",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"feedback"
+							]
+						},
+						"description": "Submit negative feedback when prediction was wrong"
+					},
+					"response": []
+				},
+				{
+					"name": "Submit Feedback - Partially Correct",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"symbol\": \"GOOGL\",\n    \"predicted_action\": \"LONG\",\n    \"user_feedback\": \"partially_correct\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/tools/feedback",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"feedback"
+							]
+						},
+						"description": "Submit moderate feedback when prediction was somewhat right"
+					},
+					"response": []
+				}
+			],
+			"description": "Human-in-the-Loop feedback system to improve DQN agent with real-world outcomes"
+		},
+		{
+			"name": "6. Health & Monitoring",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tools/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tools",
+								"health"
+							]
+						},
+						"description": "Check system health and resource usage.\n\n**No authentication required**\n\n**Returns:**\n- API status\n- Number of loaded models\n- Cache statistics\n- System resources (CPU, memory, disk)"
+					},
+					"response": [
+						{
+							"name": "Healthy",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/tools/health",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"tools",
+										"health"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"healthy\",\n    \"timestamp\": \"2025-11-06T17:15:00.000000\",\n    \"models\": {\n        \"loaded\": 1,\n        \"total_files\": 7\n    },\n    \"cache\": {\n        \"cached_symbols\": 5\n    },\n    \"system\": {\n        \"cpu_percent\": 25.5,\n        \"memory_percent\": 60.2,\n        \"disk_percent\": 45.8\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Root Info",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								""
+							]
+						},
+						"description": "Get API information and available endpoints.\n\n**No authentication required**"
+					},
+					"response": [
+						{
+							"name": "API Info",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										""
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"name\": \"Stock Prediction MCP API\",\n    \"version\": \"2.0\",\n    \"endpoints\": {\n        \"POST /auth/token\": \"Get JWT token\",\n        \"POST /tools/predict\": \"Generate predictions for symbols\",\n        \"POST /tools/scan_all\": \"Scan and rank stocks\",\n        \"POST /tools/analyze\": \"Deep analysis of a ticker\",\n        \"GET /tools/health\": \"System health check\"\n    },\n    \"docs\": \"See README for detailed API documentation\",\n    \"timestamp\": \"2025-11-06T17:15:00.000000\"\n}"
+						}
+					]
+				}
+			],
+			"description": "Health monitoring and system status endpoints"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Auto-add timestamp to requests",
+					"pm.globals.set(\"timestamp\", new Date().toISOString());"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Global test: Check response time",
+					"pm.test(\"Response time is acceptable\", function () {",
+					"    pm.expect(pm.response.responseTime).to.be.below(5000);",
+					"});",
+					"",
+					"// Global test: Status code",
+					"pm.test(\"Status code is successful\", function () {",
+					"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+					"});"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://127.0.0.1:5000",
+			"type": "string",
+			"description": "API Server Address - MUST match server port (default: 5000)"
+		},
+		{
+			"key": "auth_token",
+			"value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VybmFtZSI6InRyYWRlciIsImV4cCI6MTc2MzI0MTYwMCwiaWF0IjoxNzMxMDU2MDAwfQ.placeholder",
+			"type": "string",
+			"description": "Auto-filled after running 'Get Auth Token' request"
+		}
+	]
+}
+

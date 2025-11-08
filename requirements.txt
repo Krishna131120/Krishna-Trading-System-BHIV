@@ -1,0 +1,57 @@
+# Data & Processing
+yfinance>=0.2.32
+pandas>=2.0.0
+numpy>=1.24.0
+pyarrow>=14.0.0
+scipy>=1.11.0
+lxml>=4.9.0
+
+# Technical Indicators
+pandas-ta>=0.3.14b
+TA-Lib>=0.4.28
+
+# Machine Learning
+lightgbm>=4.1.0
+scikit-learn>=1.3.0
+xgboost>=2.0.0
+
+# Deep Learning (for DQN agent)
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Model Persistence
+joblib>=1.3.0
+
+# Utilities
+python-dotenv>=1.0.0
+tqdm>=4.66.0
+pyyaml>=6.0.1
+
+# Visualization
+matplotlib>=3.7.0
+plotly>=5.17.0
+seaborn>=0.13.0
+
+# Notebooks
+jupyter>=1.0.0
+ipykernel>=6.25.0
+nbformat>=5.9.0
+
+# Logging
+colorlog>=6.7.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# API Server & MCP Integration
+Flask>=3.0.0
+flask-cors>=4.0.0
+PyJWT>=2.8.0
+psutil>=5.9.0
+
+# Optional: FastAPI alternative
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.5.0
+
